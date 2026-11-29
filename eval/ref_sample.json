@@ -1,0 +1,5 @@
+[
+    {"image_id": 101, "captions": ["a dog running on green grass", "a brown dog in a field", "the dog is running outside"]},
+    {"image_id": 102, "captions": ["a cat sitting on a wooden table", "a black cat resting indoors"]},
+    {"image_id": 103, "captions": ["a man riding a bicycle on the street"]}
+]

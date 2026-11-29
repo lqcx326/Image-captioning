@@ -1,0 +1,6 @@
+nltk
+pycider
+jsonlines
+matplotlib
+pillow
+//测试数据
