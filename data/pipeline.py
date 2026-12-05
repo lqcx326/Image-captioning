@@ -20,7 +20,7 @@ IMAGES.mkdir(exist_ok=True)
 
 IMG_URL = "https://s3.amazonaws.com/images.cocodataset.org/val2017/{}"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
-SAMPLE_N = 20       # 抽样数量，轻量版默认 20 张（下载快）
+SAMPLE_N = 5       # 抽样数量，轻量版默认 20 张（下载快）
 SEED = 42
 
 
