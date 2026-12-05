@@ -1,72 +1,46 @@
 # -*- coding: utf-8 -*-
-"""成员A · 数据流水线：下载 COCO → 清洗 captions → 抽样图片 → 生成提示词。
+"""成员A · 数据流水线（轻量版）：无需下载 241MB 标注。
 
-运行：在终端执行  python pipeline.py
-依赖：pip install requests pillow
+运行：py pipeline.py
+依赖：py -m pip install requests pillow
 """
 import json
 import random
 import re
-import zipfile
 from collections import defaultdict
 from pathlib import Path
 
 import requests
 from PIL import Image
 
-# ---------- 配置 ----------
 HERE = Path(__file__).parent
-DATA = HERE / "data"
-RAW = DATA / "raw"
+DATA = HERE / "data" if (HERE / "data").exists() else HERE
 IMAGES = DATA / "images"
-
-ANN_URL = "https://s3.amazonaws.com/images.cocodataset.org/annotations/annotations_trainval2017.zip"
-IMG_URL = "https://s3.amazonaws.com/images.cocodataset.org/val2017/{}"
-HEADERS = {"User-Agent": "Mozilla/5.0"}      # 不加这个会被服务器拒绝
-SAMPLE_N = 100       # 抽样图片数量，想多抽就改大
-SEED = 42            # 固定随机种子，保证每次抽到同一批
-
-DATA.mkdir(exist_ok=True)
-RAW.mkdir(exist_ok=True)
 IMAGES.mkdir(exist_ok=True)
 
+IMG_URL = "https://s3.amazonaws.com/images.cocodataset.org/val2017/{}"
+HEADERS = {"User-Agent": "Mozilla/5.0"}
+SAMPLE_N = 20       # 抽样数量，轻量版默认 20 张（下载快）
+SEED = 42
 
-def step1_download():
-    """下载 COCO val2017 标注（约 241MB），解压出 captions_val2017.json。"""
-    zip_path = RAW / "annotations_trainval2017.zip"
-    if not zip_path.exists():
-        print("[1/4] 下载标注压缩包（约 241MB，请耐心）...")
-        for attempt in range(1, 6):
-            try:
-                with requests.get(ANN_URL, stream=True, timeout=60, headers=HEADERS) as r:
-                    r.raise_for_status()
-                    with open(zip_path, "wb") as f:
-                        for chunk in r.iter_content(1 << 20):
-                            f.write(chunk)
-                break
-            except Exception as e:
-                print(f"  重试 {attempt}/5: {e}")
-                if zip_path.exists():
-                    zip_path.unlink()
-    else:
-        print("[1/4] 标注已存在，跳过下载")
 
-    cap_path = RAW / "captions_val2017.json"
-    if not cap_path.exists():
-        print("  解压 captions_val2017.json ...")
-        with zipfile.ZipFile(zip_path) as z:
-            z.extract("annotations/captions_val2017.json", RAW)
-        (RAW / "annotations" / "captions_val2017.json").rename(cap_path)
-    return json.load(open(cap_path, encoding="utf-8"))
+def find_captions():
+    """在几个常见位置找 captions_val2017.json。"""
+    for p in [HERE / "captions_val2017.json",
+              HERE / "data" / "captions_val2017.json",
+              HERE / "data" / "raw" / "captions_val2017.json",
+              DATA / "captions_val2017.json"]:
+        if p.exists():
+            print(f"[1/4] 使用本地标注：{p.name}（{p.stat().st_size // 1024} KB）")
+            return json.load(open(p, encoding="utf-8"))
+    raise FileNotFoundError("找不到 captions_val2017.json，请把它放在本脚本同一文件夹")
 
 
 def step2_clean(coco):
-    """清洗标注：转小写、去重、过滤长度，输出 data/captions.json。"""
     print("[2/4] 清洗 captions ...")
     by_img = defaultdict(list)
     for ann in coco["annotations"]:
         by_img[ann["image_id"]].append(ann["caption"])
-
     result = []
     for img in coco["images"]:
         caps = []
@@ -76,11 +50,7 @@ def step2_clean(coco):
             if 2 <= len(text.split()) <= 40 and text not in caps:
                 caps.append(text)
         if caps:
-            result.append({
-                "image_id": img["id"],
-                "file_name": img["file_name"],
-                "captions": caps,
-            })
+            result.append({"image_id": img["id"], "file_name": img["file_name"], "captions": caps})
     json.dump(result, open(DATA / "captions.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=2)
     print(f"  清洗完成：{len(result)} 张有效图片 -> data/captions.json")
@@ -88,8 +58,7 @@ def step2_clean(coco):
 
 
 def step3_sample(samples):
-    """按固定种子抽样并下载图片，输出 data/images/ 和 sampled.json。"""
-    print(f"[3/4] 抽样 {SAMPLE_N} 张并下载图片 ...")
+    print(f"[3/4] 抽样 {SAMPLE_N} 张并下载图片（约几十秒）...")
     random.seed(SEED)
     picked = random.sample(samples, min(SAMPLE_N, len(samples)))
     ok = []
@@ -97,8 +66,7 @@ def step3_sample(samples):
         path = IMAGES / item["file_name"]
         if not path.exists():
             try:
-                r = requests.get(IMG_URL.format(item["file_name"]),
-                                 timeout=30, headers=HEADERS)
+                r = requests.get(IMG_URL.format(item["file_name"]), timeout=30, headers=HEADERS)
                 r.raise_for_status()
                 path.write_bytes(r.content)
                 Image.open(path).verify()
@@ -113,28 +81,20 @@ def step3_sample(samples):
 
 
 def step4_prompts(sampled):
-    """生成提示词 data/prompts.json 和抽样报告 sample_report.md。"""
     print("[4/4] 生成提示词和抽样报告 ...")
     suffix = ", photorealistic, high resolution, detailed, natural lighting"
     negative = "low quality, blurry, watermark, text, deformed, bad anatomy"
     prompts = []
     for item in sampled:
         ref = item["captions"][0]
-        prompts.append({
-            "image_id": item["image_id"],
-            "file_name": item["file_name"],
-            "prompt": ref.rstrip(".") + suffix,
-            "negative_prompt": negative,
-            "reference_caption": ref,
-        })
+        prompts.append({"image_id": item["image_id"], "file_name": item["file_name"],
+                        "prompt": ref.rstrip(".") + suffix,
+                        "negative_prompt": negative, "reference_caption": ref})
     json.dump(prompts, open(DATA / "prompts.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=2)
-
     lines = ["# 抽样报告（成员A·数据流水线）", "",
-             f"- 抽样数量：**{len(sampled)} 张**",
-             f"- 随机种子：{SEED}（可复现）",
-             "- 数据来源：COCO val2017", "",
-             "## 交付物", "",
+             f"- 抽样数量：**{len(sampled)} 张**", f"- 随机种子：{SEED}（可复现）",
+             "- 数据来源：COCO val2017（轻量标注）", "", "## 交付物", "",
              "| 文件 | 说明 |", "| --- | --- |",
              "| data/images/*.jpg | 抽样图片 |",
              "| data/captions.json | 清洗后的人工描述 |",
@@ -148,7 +108,7 @@ def step4_prompts(sampled):
 
 def main():
     print("=" * 50)
-    coco = step1_download()
+    coco = find_captions()
     samples = step2_clean(coco)
     sampled = step3_sample(samples)
     step4_prompts(sampled)
