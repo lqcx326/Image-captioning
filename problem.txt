@@ -1,0 +1,4 @@
+龙：我目前还差
+A 的真实图片放进 data/，以及预训练权重下载
+A 的 vocab.json 扁平结构和 C 的 Vocabulary.load() 格式冲突
+beam search 的运行时验证（等 C 的 checkpoint 和词表问题解决后）
