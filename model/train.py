@@ -44,7 +44,7 @@ class CaptionDataset(Dataset):
 
     def __getitem__(self, idx):
         item = self.items[idx]
-        feat = torch.from_numpy(self.h5[item["image_id"]][()]).float()
+        feat = torch.from_numpy(self.h5[str(item["image_id"])][()]).float()
         caption = self.items[idx]["captions"][np.random.randint(len(item["captions"]))]
         ids = self.vocab.encode(caption)[: self.max_len - 1]
         seq = [self.vocab.start_id] + ids + [self.vocab.end_id]

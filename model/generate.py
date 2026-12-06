@@ -78,7 +78,7 @@ def main():
         for i in range(0, len(items), 16):
             batch = items[i : i + 16]
             feats = torch.stack([
-                torch.from_numpy(h5[m["image_id"]][()]).float() for m in batch
+                torch.from_numpy(h5[str(m["image_id"])][()]).float() for m in batch
             ]).to(device)
             if args.beam > 0:
                 seqs = try_beam_search(model, feats, vocab, args.beam, args.max_len)
