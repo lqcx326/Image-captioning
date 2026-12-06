@@ -1,4 +1,4 @@
-"""推理脚本(C)：加载 checkpoint 对给定图像批量生成描述。
+"""推理脚本（成员 C）：加载 checkpoint 对给定图像批量生成描述。
 
 输出契约（供 D 的评测脚本使用）：预测 JSON，每条为 {"image_id", "generated_caption"}。
 
@@ -39,14 +39,24 @@ def load_model(ckpt_path: str, device):
 
 
 def try_beam_search(model, feats, vocab, beam_k, max_len):
-    """调用 B 的 beam search（契约：beam_search.py 提供 beam_search_decode）。
-    未找到实现则返回 None，调用方回退贪心。"""
+    """调用 B 的 beam search。
+    优先从本目录导入；否则从团队仓库的 ../features/ 目录导入。
+    未找到实现则返回 None，调用方回退贪心。
+    """
     try:
         from beam_search import beam_search_decode
-        return beam_search_decode(model, feats, vocab, beam_k, max_len)
     except ImportError:
-        print(f"[提示] 未找到成员 B 的 beam_search.py，回退贪心解码")
-        return None
+        import sys
+        from pathlib import Path
+        features_dir = Path(__file__).resolve().parent.parent / "features"
+        if str(features_dir) not in sys.path:
+            sys.path.insert(0, str(features_dir))
+        try:
+            from beam_search import beam_search_decode
+        except ImportError:
+            print(f"[提示] 未找到成员 B 的 beam_search.py，回退贪心解码")
+            return None
+    return beam_search_decode(model, feats, vocab, beam_k, max_len)
 
 
 def main():
