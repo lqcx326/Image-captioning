@@ -1,0 +1,37 @@
+[
+  {
+    "image_id": 43581,
+    "file_name": "000000043581.jpg",
+    "prompt": "a restaurant table with a plate of vegetable pizza and garnishment, photorealistic, high resolution, detailed, natural lighting",
+    "negative_prompt": "low quality, blurry, watermark, text, deformed, bad anatomy",
+    "reference_caption": "a restaurant table with a plate of vegetable pizza and garnishment"
+  },
+  {
+    "image_id": 38829,
+    "file_name": "000000038829.jpg",
+    "prompt": "a man riding a bicycle with a boy on the back of it, photorealistic, high resolution, detailed, natural lighting",
+    "negative_prompt": "low quality, blurry, watermark, text, deformed, bad anatomy",
+    "reference_caption": "a man riding a bicycle with a boy on the back of it."
+  },
+  {
+    "image_id": 163117,
+    "file_name": "000000163117.jpg",
+    "prompt": "a large group of people in a field with kites, photorealistic, high resolution, detailed, natural lighting",
+    "negative_prompt": "low quality, blurry, watermark, text, deformed, bad anatomy",
+    "reference_caption": "a large group of people in a field with kites."
+  },
+  {
+    "image_id": 60507,
+    "file_name": "000000060507.jpg",
+    "prompt": "a batter at a game playing in a baseball game, photorealistic, high resolution, detailed, natural lighting",
+    "negative_prompt": "low quality, blurry, watermark, text, deformed, bad anatomy",
+    "reference_caption": "a batter at a game playing in a baseball game."
+  },
+  {
+    "image_id": 235778,
+    "file_name": "000000235778.jpg",
+    "prompt": "a little kid that is playing with stuff, photorealistic, high resolution, detailed, natural lighting",
+    "negative_prompt": "low quality, blurry, watermark, text, deformed, bad anatomy",
+    "reference_caption": "a little kid that is playing with stuff."
+  }
+]
