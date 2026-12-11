@@ -1,0 +1,3 @@
+backbone,pretrained,device,images,elapsed_sec,images_per_sec,out,timestamp
+resnet50,True,cpu,100,3.1,32.22,features\speed_test.h5,2026-12-11 11:25:52
+resnet50,True,cpu,3000,88.07,34.06,features\features_resnet50.h5,2026-12-11 11:30:00
